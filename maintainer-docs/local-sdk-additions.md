@@ -30,9 +30,15 @@ performed during consolidation.
 - Retained compiled framework: `iphone/TitaniumKit/build/TitaniumKit.xcframework`.
 - Patch/install records: sibling `TitaniumSDK-14-subtitles-artifacts/`.
 
+## iOS system font weights
+
+- All nine system weights support upright and italic styles. `normal` aliases `regular`.
+- Implementation: [WebFont.m](../iphone/TitaniumKit/TitaniumKit/Sources/API/WebFont.m).
+- API and regression coverage: `apidoc/Titanium/UI/Font.yml` and `tests/Resources/ti.ui.label.test.js`.
+
 ## Button configuration
 
-- `ButtonConfiguration.titleLineBreakMode`:
+- `ButtonConfiguration.ellipsize`:
   [TiUIiOSButtonConfigurationProxy.m](../iphone/Classes/TiUIiOSButtonConfigurationProxy.m).
 - Button size/layout invalidation for configuration/title changes:
   [TiUIButton.m](../iphone/Classes/TiUIButton.m).

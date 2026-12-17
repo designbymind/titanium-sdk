@@ -87,7 +87,7 @@ describe('Titanium.UI.Button', function () {
 		});
 	});
 
-	describe.ios('ButtonConfiguration.titleLineBreakMode', () => {
+	describe.ios('ButtonConfiguration.ellipsize', () => {
 		function nextLayout(button) {
 			return new Promise(resolve => {
 				button.addEventListener('postlayout', function listener() {
@@ -99,7 +99,7 @@ describe('Titanium.UI.Button', function () {
 
 		it('defaults to word wrapping and accepts Titanium text ellipsize constants', () => {
 			const configuration = Ti.UI.iOS.createButtonConfiguration({ style: 'plain' });
-			should(configuration.titleLineBreakMode).eql(Ti.UI.TEXT_ELLIPSIZE_TRUNCATE_WORD_WRAP);
+			should(configuration.ellipsize).eql(Ti.UI.TEXT_ELLIPSIZE_TRUNCATE_WORD_WRAP);
 
 			const modes = [
 				Ti.UI.TEXT_ELLIPSIZE_TRUNCATE_END,
@@ -110,8 +110,8 @@ describe('Titanium.UI.Button', function () {
 				Ti.UI.TEXT_ELLIPSIZE_TRUNCATE_WORD_WRAP
 			];
 			for (const mode of modes) {
-				configuration.titleLineBreakMode = mode;
-				should(configuration.titleLineBreakMode).eql(mode);
+				configuration.ellipsize = mode;
+				should(configuration.ellipsize).eql(mode);
 			}
 		});
 
@@ -131,7 +131,7 @@ describe('Titanium.UI.Button', function () {
 			button.configuration = {
 				style: 'plain',
 				title,
-				titleLineBreakMode: Ti.UI.TEXT_ELLIPSIZE_TRUNCATE_END
+				ellipsize: Ti.UI.TEXT_ELLIPSIZE_TRUNCATE_END
 			};
 			await layout;
 			should(button.rect.height).be.below(wrappedHeight);
@@ -144,7 +144,7 @@ describe('Titanium.UI.Button', function () {
 				title: 'Nearby',
 				configuration: {
 					style: parseInt(Ti.Platform.version, 10) >= 26 ? 'glass' : 'plain',
-					titleLineBreakMode: Ti.UI.TEXT_ELLIPSIZE_TRUNCATE_END
+					ellipsize: Ti.UI.TEXT_ELLIPSIZE_TRUNCATE_END
 				}
 			});
 			win = Ti.UI.createWindow();
