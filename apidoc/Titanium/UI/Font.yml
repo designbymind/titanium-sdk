@@ -54,8 +54,11 @@ properties:
 
         Notes:
 
-          * On iOS, use `fontFamily: 'SFProRounded'` to select the rounded system font. It supports
-            the same nine weights as the default system font. Italic style slants the rounded glyphs.
+          * On iOS, use `fontFamily: 'SFProRounded'`, `'SFMono'`, or `'NewYork'` for the
+            rounded, monospaced, or serif system design. Use `'SFPro'` or omit the family for
+            the default system design.
+          * SF Mono and New York use their native upright and italic faces. UIKit maps
+            unavailable weights to an available face. SF Pro Rounded renders upright.
           * Available fonts differ by platform.
           * If the requested family name does not match an existing font, the default font family is used.
           * On Android, the generic names "sans-serif," "serif," and "monospace" (or "monospaced")
@@ -96,6 +99,22 @@ properties:
         On Android, use `normal` or `bold`.
     type: String
     default: normal
+  - name: fontWidth
+    summary: Width of the iOS SF Pro system font.
+    description: |
+        Supports `compressed`, `condensed`, `standard`, and `expanded`. Nonstandard
+        widths remain upright when UIKit cannot provide a native italic face at the selected
+        width and weight. This option applies to the default system design only.
+    type: String
+    platforms: [iphone, ipad, macos]
+    default: standard
+  - name: fontMonospacedDigits
+    summary: Gives digits equal advances in the standard-width iOS SF Pro system font.
+    description: |
+        Letters retain proportional spacing. A nonstandard `fontWidth` takes precedence.
+    type: Boolean
+    platforms: [iphone, ipad, macos]
+    default: false
   - name: fontStyle
     summary: Font style. Valid values are "italic" or "normal".
     type: String

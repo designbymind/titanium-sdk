@@ -71,7 +71,7 @@ describe('Titanium.UI.Label', function () {
 		win.open();
 	});
 
-	it.ios('renders distinct rounded system weights with optional slant', async () => {
+	it.ios('renders distinct rounded system weights without synthesized italics', async () => {
 		const weights = [ 'ultralight', 'thin', 'light', 'regular', 'medium', 'semibold', 'bold', 'heavy', 'black' ];
 		const variants = [
 			{},
@@ -96,16 +96,78 @@ describe('Titanium.UI.Label', function () {
 		await win.open();
 
 		const uprightFaces = new Set();
-		const italicFaces = new Set();
 		for (const [index, labels] of rows.entries()) {
-			const [system, rounded, roundedItalic] = labels.map(label => Ti.Utils.base64encode(label.toImage()).text);
+			const [system, rounded, roundedWithItalicRequest] = labels.map(label => Ti.Utils.base64encode(label.toImage()).text);
 			should(rounded).not.eql(system, weights[index]);
-			should(roundedItalic).not.eql(rounded, weights[index]);
+			should(roundedWithItalicRequest).eql(rounded, weights[index]);
 			uprightFaces.add(rounded);
-			italicFaces.add(roundedItalic);
 		}
 		should(uprightFaces.size).eql(weights.length);
-		should(italicFaces.size).eql(weights.length);
+	});
+
+	it.ios('uses native system families, font widths, and fixed-width digits', async () => {
+		win = Ti.UI.createWindow({ layout: 'vertical' });
+		function addRow(samples) {
+			const row = Ti.UI.createView({ layout: 'horizontal', width: Ti.UI.SIZE, height: 32 });
+			const labels = samples.map(([text, font]) => Ti.UI.createLabel({
+				text,
+				font: { fontSize: 20, ...font },
+				width: Ti.UI.SIZE,
+				height: 32,
+				color: 'black',
+				backgroundColor: 'white'
+			}));
+			row.add(labels);
+			win.add(row);
+			return labels;
+		}
+		const widths = [ 'compressed', 'condensed', 'standard', 'expanded' ];
+		const widthLabels = widths.map(fontWidth => addRow([
+			[ 'HHEE', { fontWidth, fontWeight: 'semibold' } ],
+			[ 'HHEE', { fontWidth, fontWeight: 'semibold', fontStyle: 'italic' } ]
+		]));
+		const digits = addRow([
+			[ '1111', { fontStyle: 'italic' } ],
+			[ '8888', { fontStyle: 'italic' } ],
+			[ '1111', { fontMonospacedDigits: true, fontStyle: 'italic' } ],
+			[ '8888', { fontMonospacedDigits: true, fontStyle: 'italic' } ]
+		]);
+		const families = [ 'SFMono', 'NewYork' ];
+		const faces = families.map(fontFamily => {
+			const weights = [ fontFamily === 'SFMono' ? 'light' : 'regular', 'medium', 'semibold', 'bold', 'heavy', fontFamily === 'SFMono' ? 'regular' : 'black' ];
+			return weights.map(fontWeight => addRow([
+				[ 'Fjord', { fontFamily, fontWeight } ],
+				[ 'Fjord', { fontFamily, fontWeight, fontStyle: 'italic' } ]
+			]));
+		});
+		const mono = addRow([ [ 'iiii', { fontFamily: 'SFMono' } ], [ 'WWWW', { fontFamily: 'SFMono' } ] ]);
+		await win.open();
+
+		const snapshot = label => Ti.Utils.base64encode(label.toImage()).text;
+		for (let index = 1; index < widthLabels.length; index++) {
+			should(widthLabels[index][0].rect.width > widthLabels[index - 1][0].rect.width).eql(true, widths[index]);
+		}
+		for (const [index, [upright, italic]] of widthLabels.entries()) {
+			if (widths[index] === 'standard') {
+				should(snapshot(italic)).not.eql(snapshot(upright));
+			} else {
+				should(snapshot(italic)).eql(snapshot(upright));
+			}
+		}
+		should(digits[0].rect.width).not.eql(digits[1].rect.width);
+		should(digits[2].rect.width).eql(digits[3].rect.width);
+		should(mono[0].rect.width).eql(mono[1].rect.width);
+		for (const labels of faces) {
+			const uprightFaces = new Set();
+			const italicFaces = new Set();
+			for (const [upright, italic] of labels) {
+				should(snapshot(italic)).not.eql(snapshot(upright));
+				uprightFaces.add(snapshot(upright));
+				italicFaces.add(snapshot(italic));
+			}
+			should(uprightFaces.size).eql(labels.length);
+			should(italicFaces.size).eql(labels.length);
+		}
 	});
 
 	describe('.maxLines', () => {
