@@ -71,6 +71,43 @@ describe('Titanium.UI.Label', function () {
 		win.open();
 	});
 
+	it.ios('renders distinct rounded system weights with optional slant', async () => {
+		const weights = [ 'ultralight', 'thin', 'light', 'regular', 'medium', 'semibold', 'bold', 'heavy', 'black' ];
+		const variants = [
+			{},
+			{ fontFamily: 'SFProRounded' },
+			{ fontFamily: 'SFProRounded-Regular', fontStyle: 'italic' }
+		];
+		win = Ti.UI.createWindow({ layout: 'vertical', extendSafeArea: false });
+		const rows = weights.map(fontWeight => {
+			const row = Ti.UI.createView({ layout: 'horizontal', width: Ti.UI.SIZE, height: Ti.UI.SIZE });
+			const labels = variants.map(variant => Ti.UI.createLabel({
+				text: 'Garage',
+				font: { fontSize: 20, fontWeight, ...variant },
+				width: 100,
+				height: 32,
+				color: 'black',
+				backgroundColor: 'white'
+			}));
+			row.add(labels);
+			win.add(row);
+			return labels;
+		});
+		await win.open();
+
+		const uprightFaces = new Set();
+		const italicFaces = new Set();
+		for (const [index, labels] of rows.entries()) {
+			const [system, rounded, roundedItalic] = labels.map(label => Ti.Utils.base64encode(label.toImage()).text);
+			should(rounded).not.eql(system, weights[index]);
+			should(roundedItalic).not.eql(rounded, weights[index]);
+			uprightFaces.add(rounded);
+			italicFaces.add(roundedItalic);
+		}
+		should(uprightFaces.size).eql(weights.length);
+		should(italicFaces.size).eql(weights.length);
+	});
+
 	describe('.maxLines', () => {
 		it('is a Number', () => {
 			const label = Ti.UI.createLabel({

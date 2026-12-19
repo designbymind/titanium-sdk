@@ -30,6 +30,20 @@ static NSNumber *SystemFontWeightForName(NSString *name)
   return weights[name.lowercaseString];
 }
 
+static UIFont *RoundedSystemFont(UIFont *systemFont, BOOL italic)
+{
+  UIFontDescriptor *descriptor = [systemFont.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded];
+  if (descriptor == nil) {
+    return nil;
+  }
+  if (italic) {
+    // UIKit's rounded design has upright faces. Slant the glyphs without changing their weight.
+    CGAffineTransform slant = CGAffineTransformMake(1, 0, 0.212556, 1, 0, 0); // 12 degrees
+    descriptor = [descriptor fontDescriptorByAddingAttributes:@{ UIFontDescriptorMatrixAttribute : [NSValue valueWithCGAffineTransform:slant] }];
+  }
+  return [UIFont fontWithDescriptor:descriptor size:systemFont.pointSize];
+}
+
 @implementation WebFont {
   UIFontWeight _additionalSystemWeight;
 }
@@ -61,16 +75,19 @@ static NSNumber *SystemFontWeightForName(NSString *name)
 {
   // TODO: Refactor this function
   if (font == nil) {
-    if (textStyle != nil && [textStyle isKindOfClass:[NSString class]] && family != nil) {
+    NSString *normalizedFamily = family.lowercaseString;
+    BOOL usesRoundedSystemFont = [normalizedFamily isEqualToString:@"sfprorounded"] || [normalizedFamily isEqualToString:@"sfprorounded-regular"];
+    BOOL hasTextStyle = [textStyle isKindOfClass:[NSString class]];
+    if (!usesRoundedSystemFont && hasTextStyle && family != nil) {
       UIFont *tempFont = [UIFont fontWithName:family size:self.size];
       if (tempFont) {
         UIFontMetrics *fontMetrics = [UIFontMetrics metricsForTextStyle:textStyle];
         font = [[fontMetrics scaledFontForFont:tempFont] retain];
       }
-    } else if (textStyle != nil && [textStyle isKindOfClass:[NSString class]]) {
+    } else if (!usesRoundedSystemFont && hasTextStyle) {
       font = [[UIFont preferredFontForTextStyle:textStyle] retain];
     } else {
-      if (family != nil) {
+      if (!usesRoundedSystemFont && family != nil) {
         if ([[UIFont familyNames] containsObject:family]) {
           NSArray *fontNames = [[UIFont fontNamesForFamilyName:family] sortedArrayUsingSelector:@selector(compare:)];
           NSString *foundFontName = nil;
@@ -168,12 +185,19 @@ static NSNumber *SystemFontWeightForName(NSString *name)
           weight = UIFontWeightUltraLight;
         }
         UIFont *systemFont = [UIFont systemFontOfSize:self.size weight:weight];
-        if (self.isItalicStyle) {
+        UIFont *roundedFont = usesRoundedSystemFont ? RoundedSystemFont(systemFont, self.isItalicStyle) : nil;
+        if (roundedFont != nil) {
+          systemFont = roundedFont;
+        } else if (self.isItalicStyle) {
           UIFontDescriptor *descriptor = systemFont.fontDescriptor;
           UIFontDescriptor *italicDescriptor = [descriptor fontDescriptorWithSymbolicTraits:descriptor.symbolicTraits | UIFontDescriptorTraitItalic];
           if (italicDescriptor != nil) {
             systemFont = [UIFont fontWithDescriptor:italicDescriptor size:self.size];
           }
+        }
+        if (usesRoundedSystemFont && hasTextStyle) {
+          UIFontMetrics *fontMetrics = [UIFontMetrics metricsForTextStyle:textStyle];
+          systemFont = [fontMetrics scaledFontForFont:systemFont];
         }
         font = [systemFont retain];
       }

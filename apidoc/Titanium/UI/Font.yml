@@ -54,6 +54,8 @@ properties:
 
         Notes:
 
+          * On iOS, use `fontFamily: 'SFProRounded'` to select the rounded system font. It supports
+            the same nine weights as the default system font. Italic style slants the rounded glyphs.
           * Available fonts differ by platform.
           * If the requested family name does not match an existing font, the default font family is used.
           * On Android, the generic names "sans-serif," "serif," and "monospace" (or "monospaced")
